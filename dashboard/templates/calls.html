@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Call Logs — {{ tenant.business_name }}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-2xl font-semibold text-white">Call Logs &amp; AI Transcripts</h1>
+    <p class="text-sm text-slate-400 mt-1">Inspect call duration, Groq summaries, and verbatim caller transcripts.</p>
+  </div>
+  <form hx-get="{% url 'calls' %}" hx-target="#calls-table" hx-trigger="keyup changed delay:250ms from:#calls-search, change from:#booked-only" class="flex flex-wrap items-center gap-3">
+    <input id="calls-search" type="text" name="q" value="{{ query }}" placeholder="Search phone, UUID, summary..." class="rounded-lg bg-slate-900 border border-slate-700 px-3.5 py-2 text-sm text-white w-64 focus:outline-none focus:border-indigo-500" />
+    <label class="inline-flex items-center gap-2 text-xs text-slate-300 bg-slate-900 border border-slate-700 px-3 py-2 rounded-lg cursor-pointer">
+      <input id="booked-only" type="checkbox" name="booked_only" value="1" {% if booked_only %}checked{% endif %} class="rounded bg-slate-950 border-slate-700 text-indigo-500" />
+      <span>Booked calls only</span>
+    </label>
+  </form>
+</div>
+
+<div id="calls-table" class="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
+  {% include "partials/calls_table.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}SuperAdmin Provisioning — VaniAI{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold text-white">SuperAdmin: 60-Second Tenant Onboarding</h1>
+  <p class="text-sm text-slate-400 mt-1">Assign a Plivo DID, pick an Indian SME seed template, and activate a new business line.</p>
+</div>
+
+{% if created_notice %}
+<div class="mb-5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-4 py-3 text-sm text-emerald-300">{{ created_notice }}</div>
+{% endif %}
+{% if error_notice %}
+<div class="mb-5 rounded-xl bg-rose-500/10 border border-rose-500/30 px-4 py-3 text-sm text-rose-300">{{ error_notice }}</div>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Onboarding Form -->
+  <div class="rounded-2xl bg-slate-900 border border-slate-800 p-6">
+    <h2 class="font-medium text-white mb-4">Onboard New SME Client</h2>
+    <form method="post" class="space-y-4">
+      {% csrf_token %}
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1.5">Industry Seed Template</label>
+        <select id="template-select" name="template_key" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white">
+          {% for key, tpl in templates.items %}
+            <option value="{{ key }}">{{ tpl.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1.5">Business Name</label>
+        <input id="prov-biz-name" type="text" name="business_name" required placeholder="e.g. SmileBright Dental" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-white" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1.5">Assigned Plivo Number (E.164)</label>
+        <input type="text" name="plivo_number" required placeholder="+918031008640" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm font-mono text-white" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Language</label>
+          <select name="language_code" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white">
+            {% for code, label in languages %}
+              <option value="{{ code }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Monthly Cap (mins)</label>
+          <input type="number" name="monthly_minute_cap" value="500" min="50" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1.5">Owner WhatsApp</label>
+        <input type="text" name="owner_whatsapp" placeholder="+919876543210" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm font-mono text-white" />
+      </div>
+      <div class="pt-2 border-t border-slate-800 space-y-3">
+        <div class="text-xs text-slate-400">Optional BusinessOwner Portal Login</div>
+        <div class="grid grid-cols-2 gap-3">
+          <input type="text" name="owner_username" placeholder="owner username" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+          <input type="password" name="owner_password" placeholder="initial password" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+        </div>
+      </div>
+      <button type="submit" class="w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-2.5 text-sm transition">
+        Activate Tenant Line
+      </button>
+    </form>
+  </div>
+
+  <!-- Tenant Directory -->
+  <div class="lg:col-span-2 rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-800 font-medium text-white">Provisioned Tenants ({{ tenants|length }})</div>
+    <table class="w-full text-left text-sm">
+      <thead class="bg-slate-950/70 text-xs uppercase tracking-wider text-slate-400 border-b border-slate-800">
+        <tr>
+          <th class="px-5 py-3">Business</th>
+          <th class="px-5 py-3">Plivo Number</th>
+          <th class="px-5 py-3">Language</th>
+          <th class="px-5 py-3">Usage</th>
+          <th class="px-5 py-3 text-right">Inspect</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/80">
+        {% for t in tenants %}
+        <tr class="hover:bg-slate-800/30">
+          <td class="px-5 py-3.5">
+            <div class="font-medium text-white">{{ t.business_name }}</div>
+            <div class="text-xs text-slate-400">{{ t.slug }}</div>
+          </td>
+          <td class="px-5 py-3.5 font-mono text-emerald-400">{{ t.plivo_number }}</td>
+          <td class="px-5 py-3.5 text-slate-300">{{ t.language_code }}</td>
+          <td class="px-5 py-3.5 font-mono text-xs text-slate-300">{{ t.minutes_used_current_cycle|floatformat:1 }} / {{ t.monthly_minute_cap }}m</td>
+          <td class="px-5 py-3.5 text-right">
+            <a href="{% url 'overview' %}?tenant_id={{ t.id }}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs text-white transition">
+              Open Dashboard
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

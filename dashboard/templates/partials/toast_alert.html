@@ -1,0 +1,10 @@
+{% if saved_notice %}
+<div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-4 py-3 text-sm text-emerald-300">
+  {{ saved_notice }}
+</div>
+{% endif %}
+{% if error_notice %}
+<div class="rounded-xl bg-rose-500/10 border border-rose-500/30 px-4 py-3 text-sm text-rose-300">
+  {{ error_notice }}
+</div>
+{% endif %}

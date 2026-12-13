@@ -1,0 +1,51 @@
+<div class="divide-y divide-slate-800/80">
+  {% for call in call_logs %}
+  <details class="group">
+    <summary class="px-5 py-4 flex flex-wrap items-center justify-between gap-4 cursor-pointer hover:bg-slate-800/30 list-none">
+      <div class="flex items-center gap-4 min-w-0">
+        <span class="px-2 py-0.5 rounded text-[11px] uppercase font-mono {% if call.direction == 'outbound' %}bg-amber-500/15 text-amber-300{% else %}bg-indigo-500/15 text-indigo-300{% endif %}">
+          {{ call.direction }}
+        </span>
+        <div>
+          <div class="text-sm font-mono text-white">{{ call.caller_phone }}</div>
+          <div class="text-xs text-slate-400">{{ call.created_at|date:"d M Y, h:i A" }} &bull; {{ call.plivo_call_uuid }}</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4 text-xs">
+        {% if call.booking_created %}
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Booking Created</span>
+        {% endif %}
+        <span class="font-mono text-slate-300">{{ call.duration_formatted }}</span>
+        <span class="font-mono text-slate-400">₹{{ call.estimated_cost_inr }}</span>
+        <span class="text-indigo-400 group-open:rotate-180 transition-transform">&#9662;</span>
+      </div>
+    </summary>
+
+    <div class="px-5 pb-5 pt-2 bg-slate-950/60 border-t border-slate-800/60 space-y-4">
+      <div>
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-1">Groq AI Summary</div>
+        <p class="text-sm text-slate-200">{{ call.ai_summary|default:"Summary pending or unavailable." }}</p>
+      </div>
+      <div>
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Call Transcript</div>
+        <div class="space-y-2 max-h-72 overflow-y-auto pr-2">
+          {% for turn in call.transcript %}
+          <div class="rounded-lg px-3 py-2 text-xs {% if turn.role == 'assistant' %}bg-indigo-950/50 border border-indigo-500/20 text-indigo-100{% else %}bg-slate-900 border border-slate-800 text-slate-200{% endif %}">
+            <div class="flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400 mb-0.5">
+              <span>{{ turn.role }}</span>
+              <span>{{ turn.timestamp }}</span>
+            </div>
+            <div>{{ turn.content }}</div>
+          </div>
+          {% empty %}
+          <div class="text-xs text-slate-500">No transcript turns recorded.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </details>
+  {% empty %}
+  <div class="px-5 py-10 text-center text-sm text-slate-500">No call logs found.</div>
+  {% endfor %}
+</div>

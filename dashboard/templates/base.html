@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}VaniAI — Voice & WhatsApp Receptionist{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@2.0.3"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              500: '#6366f1',
+              600: '#4f46e5',
+              400: '#818cf8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased min-h-screen flex">
+  {% if user.is_authenticated %}
+  <!-- Sidebar -->
+  <aside class="w-64 bg-slate-900/90 border-r border-slate-800/80 flex flex-col justify-between shrink-0">
+    <div>
+      <div class="px-6 py-5 border-b border-slate-800/80 flex items-center gap-3">
+        <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-400 flex items-center justify-center font-bold text-slate-950 shadow-lg shadow-indigo-500/20">
+          V
+        </div>
+        <div>
+          <div class="font-semibold tracking-tight text-white">VaniAI</div>
+          <div class="text-xs text-slate-400">SME Voice Receptionist</div>
+        </div>
+      </div>
+
+      {% if is_super_admin and all_tenants %}
+      <div class="px-4 py-3 border-b border-slate-800/80">
+        <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">Active Tenant</label>
+        <form method="post" action="{% url 'switch_tenant' %}">
+          {% csrf_token %}
+          <select name="tenant_id" onchange="this.form.submit()" class="w-full rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-200 px-2.5 py-2 focus:outline-none focus:border-indigo-500">
+            {% for t in all_tenants %}
+              <option value="{{ t.id }}" {% if active_tenant and t.id == active_tenant.id %}selected{% endif %}>
+                {{ t.business_name }} ({{ t.plivo_number }})
+              </option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+      {% elif active_tenant %}
+      <div class="px-5 py-3 border-b border-slate-800/80">
+        <div class="text-xs font-medium text-slate-200 truncate">{{ active_tenant.business_name }}</div>
+        <div class="text-[11px] font-mono text-emerald-400 mt-0.5">{{ active_tenant.plivo_number }}</div>
+      </div>
+      {% endif %}
+
+      <nav class="p-3 space-y-1 text-sm">
+        <a href="{% url 'overview' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {% if request.resolver_match.url_name == 'overview' %}bg-indigo-500/15 text-indigo-300 border border-indigo-500/30{% else %}text-slate-300 hover:bg-slate-800/70{% endif %}">
+          <span>Overview</span>
+        </a>
+        <a href="{% url 'agent_config' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {% if request.resolver_match.url_name == 'agent_config' %}bg-indigo-500/15 text-indigo-300 border border-indigo-500/30{% else %}text-slate-300 hover:bg-slate-800/70{% endif %}">
+          <span>Agent Configuration</span>
+        </a>
+        <a href="{% url 'bookings' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {% if request.resolver_match.url_name == 'bookings' %}bg-indigo-500/15 text-indigo-300 border border-indigo-500/30{% else %}text-slate-300 hover:bg-slate-800/70{% endif %}">
+          <span>Bookings</span>
+        </a>
+        <a href="{% url 'calls' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {% if request.resolver_match.url_name == 'calls' %}bg-indigo-500/15 text-indigo-300 border border-indigo-500/30{% else %}text-slate-300 hover:bg-slate-800/70{% endif %}">
+          <span>Call Logs &amp; Transcripts</span>
+        </a>
+        {% if is_super_admin %}
+        <div class="pt-3 mt-3 border-t border-slate-800/80">
+          <div class="px-3 pb-1 text-[11px] uppercase tracking-wider text-slate-500">SuperAdmin</div>
+          <a href="{% url 'superadmin_tenants' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {% if request.resolver_match.url_name == 'superadmin_tenants' %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% else %}text-slate-300 hover:bg-slate-800/70{% endif %}">
+            <span>Provision Tenants</span>
+          </a>
+        </div>
+        {% endif %}
+      </nav>
+    </div>
+
+    <div class="p-4 border-t border-slate-800/80 space-y-3">
+      {% if active_tenant %}
+      <div class="rounded-lg bg-slate-950/70 border border-slate-800 p-3">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+          <span>Monthly Minutes</span>
+          <span class="font-mono text-slate-200">{{ active_tenant.minutes_used_current_cycle|floatformat:1 }} / {{ active_tenant.monthly_minute_cap }}</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+          <div class="h-full rounded-full {% if active_tenant.usage_percent >= 90 %}bg-rose-500{% elif active_tenant.usage_percent >= 70 %}bg-amber-400{% else %}bg-emerald-400{% endif %}" style="width: {{ active_tenant.usage_percent }}%"></div>
+        </div>
+      </div>
+      {% endif %}
+      <div class="flex items-center justify-between text-xs text-slate-400">
+        <div>
+          <div class="text-slate-200 font-medium">{{ user.username }}</div>
+          <div>{% if is_super_admin %}SuperAdmin{% else %}BusinessOwner{% endif %}</div>
+        </div>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Sign out</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+  {% endif %}
+
+  <!-- Main Workspace -->
+  <main class="flex-1 min-w-0 overflow-y-auto">
+    <div class="max-w-7xl mx-auto px-6 py-8">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <script>
+    document.body.addEventListener('htmx:configRequest', (event) => {
+      const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+      if (csrfInput) {
+        event.detail.headers['X-CSRFToken'] = csrfInput.value;
+      }
+    });
+  </script>
+</body>
+</html>

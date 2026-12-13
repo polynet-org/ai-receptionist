@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="rounded-2xl bg-slate-900 border border-slate-800 p-10 text-center max-w-xl mx-auto mt-12">
+  <h1 class="text-xl font-semibold text-white">No Active Business Tenant</h1>
+  <p class="text-sm text-slate-400 mt-2">
+    {% if is_super_admin %}
+      Provision your first SME client from the SuperAdmin onboarding console.
+    {% else %}
+      Your account is not yet linked to a business profile. Please contact support.
+    {% endif %}
+  </p>
+  {% if is_super_admin %}
+  <a href="{% url 'superadmin_tenants' %}" class="inline-block mt-6 px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium text-white">
+    Provision First Tenant
+  </a>
+  {% endif %}
+</div>
+{% endblock %}

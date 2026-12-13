@@ -1,0 +1,35 @@
+{
+	email admin@{$DOMAIN:localhost}
+}
+
+{$DOMAIN:localhost} {
+	encode gzip zstd
+
+	# Never expose SuperAdmin / Django Admin routes on the public domain
+	@blocked_admin path /django-admin* /admin-panel* /switch-tenant* /internal*
+	handle @blocked_admin {
+		respond "Not Found" 404
+	}
+
+	# Real-time Plivo Voice Webhooks & Bidirectional Audio WebSocket
+	@voice path /answer /answer/* /ws /ws/* /health /health/* /voice/*
+	handle @voice {
+		reverse_proxy voice_engine:8000 {
+			header_up Host {host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	# Public BusinessOwner Client Portal
+	handle {
+		reverse_proxy dashboard:8080 {
+			header_up Host {host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

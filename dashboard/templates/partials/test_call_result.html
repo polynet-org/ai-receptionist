@@ -1,0 +1,10 @@
+{% if result.ok %}
+<div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-4 py-3 text-xs text-emerald-300">
+  Dialing <span class="font-mono">{{ result.to }}</span> from <span class="font-mono">{{ result.from }}</span>!
+  Request UUID: <span class="font-mono">{{ result.request_uuid }}</span>
+</div>
+{% else %}
+<div class="rounded-xl bg-rose-500/10 border border-rose-500/30 px-4 py-3 text-xs text-rose-300">
+  Test call failed: {{ result.error }}
+</div>
+{% endif %}

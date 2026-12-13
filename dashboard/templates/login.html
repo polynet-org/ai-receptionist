@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Sign In — VaniAI{% endblock %}
+{% block content %}
+<div class="min-h-[80vh] flex items-center justify-center">
+  <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-8 shadow-2xl">
+    <div class="flex items-center gap-3 mb-6">
+      <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-400 flex items-center justify-center font-bold text-slate-950">V</div>
+      <div>
+        <h1 class="text-xl font-semibold text-white">VaniAI Control Plane</h1>
+        <p class="text-xs text-slate-400">Multi-Tenant AI Voice &amp; WhatsApp Receptionist</p>
+      </div>
+    </div>
+
+    {% if form.errors %}
+    <div class="mb-4 rounded-lg bg-rose-500/10 border border-rose-500/30 px-4 py-3 text-sm text-rose-300">
+      {% if form.non_field_errors %}
+        {{ form.non_field_errors|striptags }}
+      {% else %}
+        Invalid username or password. Please try again.
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <form method="post" class="space-y-4">
+      {% csrf_token %}
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1.5">Username</label>
+        <input type="text" name="username" required autofocus class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" placeholder="superadmin or owner username" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+        <input type="password" name="password" required class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" placeholder="••••••••" />
+      </div>
+      <button type="submit" class="w-full rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 text-sm transition">
+        Sign in to Dashboard
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

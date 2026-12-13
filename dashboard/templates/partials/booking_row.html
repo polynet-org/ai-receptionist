@@ -1,0 +1,40 @@
+<tr id="booking-row-{{ appt.id }}" class="hover:bg-slate-800/30 transition">
+  <td class="px-5 py-3.5">
+    <div class="font-medium text-white">{{ appt.patient_name }}</div>
+    <div class="text-xs font-mono text-slate-400">{{ appt.caller_phone }}</div>
+  </td>
+  <td class="px-5 py-3.5">
+    <div class="text-slate-200">{{ appt.appointment_date|date:"d M Y" }}</div>
+    <div class="text-xs font-mono text-indigo-300">{{ appt.time_slot|time:"h:i A" }}</div>
+  </td>
+  <td class="px-5 py-3.5 text-slate-300">{{ appt.service_reason }}</td>
+  <td class="px-5 py-3.5">
+    {% if appt.status == "confirmed" %}
+      <span class="px-2.5 py-1 rounded-full text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Confirmed</span>
+    {% elif appt.status == "completed" %}
+      <span class="px-2.5 py-1 rounded-full text-xs bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Completed</span>
+    {% else %}
+      <span class="px-2.5 py-1 rounded-full text-xs bg-rose-500/15 text-rose-300 border border-rose-500/30">Cancelled</span>
+    {% endif %}
+    {% if error_msg %}
+      <div class="text-[11px] text-rose-400 mt-1">{{ error_msg }}</div>
+    {% endif %}
+  </td>
+  <td class="px-5 py-3.5 text-right space-x-1.5">
+    {% if appt.status != "completed" %}
+    <button hx-post="{% url 'booking_status' appt.id %}" hx-vals='{"status":"completed"}' hx-target="#booking-row-{{ appt.id }}" hx-swap="outerHTML" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-indigo-600 text-xs text-slate-200 transition">
+      Complete
+    </button>
+    {% endif %}
+    {% if appt.status != "cancelled" %}
+    <button hx-post="{% url 'booking_status' appt.id %}" hx-vals='{"status":"cancelled"}' hx-target="#booking-row-{{ appt.id }}" hx-swap="outerHTML" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-rose-600 text-xs text-slate-200 transition">
+      Cancel
+    </button>
+    {% endif %}
+    {% if appt.status != "confirmed" %}
+    <button hx-post="{% url 'booking_status' appt.id %}" hx-vals='{"status":"confirmed"}' hx-target="#booking-row-{{ appt.id }}" hx-swap="outerHTML" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-emerald-600 text-xs text-slate-200 transition">
+      Reconfirm
+    </button>
+    {% endif %}
+  </td>
+</tr>

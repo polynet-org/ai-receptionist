@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Overview — {{ tenant.business_name }}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+  <div>
+    <h1 class="text-2xl font-semibold tracking-tight text-white">{{ tenant.business_name }}</h1>
+    <p class="text-sm text-slate-400 mt-1">
+      Live Voice Line: <span class="font-mono text-emerald-400">{{ tenant.plivo_number }}</span>
+      &bull; Language: <span class="text-slate-200">{{ tenant.language_code }}</span>
+      &bull; Status:
+      {% if tenant.is_active %}
+        <span class="inline-flex items-center gap-1.5 text-emerald-400 font-medium">Active</span>
+      {% else %}
+        <span class="inline-flex items-center gap-1.5 text-rose-400 font-medium">Paused</span>
+      {% endif %}
+    </p>
+  </div>
+  <a href="{% url 'agent_config' %}" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium text-white transition">
+    Configure AI Agent
+  </a>
+</div>
+
+<!-- KPI Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+  <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+    <div class="text-xs uppercase tracking-wider text-slate-400">Total Calls Handled</div>
+    <div class="text-3xl font-semibold text-white mt-2">{{ total_calls }}</div>
+    <div class="text-xs text-slate-500 mt-2">Plivo + Pipecat real-time sessions</div>
+  </div>
+
+  <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+    <div class="flex items-center justify-between text-xs uppercase tracking-wider text-slate-400">
+      <span>Monthly Minutes</span>
+      <span class="font-mono text-slate-300">{{ tenant.usage_percent }}%</span>
+    </div>
+    <div class="text-3xl font-semibold text-white mt-2">
+      {{ tenant.minutes_used_current_cycle|floatformat:1 }}
+      <span class="text-sm font-normal text-slate-400">/ {{ tenant.monthly_minute_cap }}m</span>
+    </div>
+    <div class="w-full h-2 rounded-full bg-slate-800 mt-3 overflow-hidden">
+      <div class="h-full rounded-full {% if tenant.usage_percent >= 90 %}bg-rose-500{% elif tenant.usage_percent >= 70 %}bg-amber-400{% else %}bg-emerald-400{% endif %}" style="width: {{ tenant.usage_percent }}%"></div>
+    </div>
+  </div>
+
+  <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+    <div class="text-xs uppercase tracking-wider text-slate-400">Booked This Week</div>
+    <div class="text-3xl font-semibold text-emerald-400 mt-2">{{ bookings_this_week }}</div>
+    <div class="text-xs text-slate-500 mt-2">Confirmed &amp; completed appointments</div>
+  </div>
+
+  <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+    <div class="text-xs uppercase tracking-wider text-slate-400">Estimated Monthly ROI</div>
+    <div class="text-3xl font-semibold text-indigo-300 mt-2">₹{{ estimated_roi_inr|floatformat:0 }}</div>
+    <div class="text-xs text-slate-500 mt-2">Est. ₹{{ estimated_revenue_inr|floatformat:0 }} bookings − ₹{{ total_voice_cost|floatformat:2 }} AI cost</div>
+  </div>
+</div>
+
+<!-- Two-column operational feed -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <div class="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+      <h2 class="font-medium text-white">Upcoming Appointments</h2>
+      <a href="{% url 'bookings' %}" class="text-xs text-indigo-400 hover:text-indigo-300">View all &rarr;</a>
+    </div>
+    <div class="divide-y divide-slate-800/80">
+      {% for appt in upcoming_appointments %}
+      <div class="px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <div class="text-sm font-medium text-white">{{ appt.patient_name }}</div>
+          <div class="text-xs text-slate-400">{{ appt.service_reason }} &bull; {{ appt.caller_phone }}</div>
+        </div>
+        <div class="text-right">
+          <div class="text-sm font-mono text-emerald-400">{{ appt.time_slot|time:"h:i A" }}</div>
+          <div class="text-xs text-slate-400">{{ appt.appointment_date|date:"d M Y" }}</div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="px-5 py-8 text-center text-sm text-slate-500">No upcoming appointments yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+      <h2 class="font-medium text-white">Recent AI Call Summaries</h2>
+      <a href="{% url 'calls' %}" class="text-xs text-indigo-400 hover:text-indigo-300">View all &rarr;</a>
+    </div>
+    <div class="divide-y divide-slate-800/80">
+      {% for call in recent_calls %}
+      <div class="px-5 py-3.5">
+        <div class="flex items-center justify-between text-xs mb-1">
+          <span class="font-mono text-slate-200">{{ call.caller_phone }}</span>
+          <div class="flex items-center gap-2">
+            {% if call.booking_created %}
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Booked</span>
+            {% endif %}
+            <span class="text-slate-400">{{ call.duration_formatted }}</span>
+          </div>
+        </div>
+        <p class="text-xs text-slate-400 line-clamp-2">{{ call.ai_summary|default:"Transcript recorded; awaiting summary." }}</p>
+      </div>
+      {% empty %}
+      <div class="px-5 py-8 text-center text-sm text-slate-500">No calls logged yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
